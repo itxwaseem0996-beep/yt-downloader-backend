@@ -15,6 +15,17 @@ os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 
 JOBS = {}
 
+# Render "Secret Files" automatically mount at /etc/secrets/<filename>
+# Isay GitHub mein kabhi commit na karein - ye account access deta hai.
+COOKIES_PATH = "/etc/secrets/cookies.txt"
+
+
+def _cookie_opts():
+    """Agar secret cookies file mojood hai to yt-dlp ke liye options return karta hai."""
+    if os.path.exists(COOKIES_PATH):
+        return {"cookiefile": COOKIES_PATH}
+    return {}
+
 
 def _cleanup_old_files():
     """Purani downloaded files hata dein taake server ki storage bhar na jaye."""
@@ -45,7 +56,7 @@ def get_formats():
         return jsonify({"error": "URL zaroori hai"}), 400
 
     try:
-        ydl_opts = {"quiet": True, "no_warnings": True, "skip_download": True}
+        ydl_opts = {"quiet": True, "no_warnings": True, "skip_download": True, **_cookie_opts()}
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=False)
 
@@ -127,6 +138,7 @@ def _run_download(job_id, url, format_id):
             "progress_hooks": [_progress_hook(job_id)],
             "quiet": True,
             "no_warnings": True,
+            **_cookie_opts(),
         }
     elif format_id == "best":
         ydl_opts = {
@@ -136,6 +148,7 @@ def _run_download(job_id, url, format_id):
             "progress_hooks": [_progress_hook(job_id)],
             "quiet": True,
             "no_warnings": True,
+            **_cookie_opts(),
         }
     else:
         ydl_opts = {
@@ -145,6 +158,7 @@ def _run_download(job_id, url, format_id):
             "progress_hooks": [_progress_hook(job_id)],
             "quiet": True,
             "no_warnings": True,
+            **_cookie_opts(),
         }
 
     try:
